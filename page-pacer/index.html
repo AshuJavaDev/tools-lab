@@ -76,7 +76,15 @@ kbd{font-family:inherit;border:1px solid var(--line);border-bottom-width:2px;bor
 .timebar.paused i{background:var(--muted)}
 .timebar.hold i{background:#c9a600}
 #stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:10px 16px;touch-action:pan-y}
-#stage.hlmode{touch-action:none}
+#stage.hlmode,#stage.wmode{touch-action:none}
+#stage.wmode #view{cursor:crosshair;outline:3px solid var(--accent);outline-offset:3px}
+#wBtn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.inkbar{margin:6px auto 0;z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;max-width:96%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px 8px;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.inkbar button{min-height:34px;padding:3px 9px;font-size:15px}
+.inkbar button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.inkbar .sw{width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--line)}
+.inkbar .sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--accent)}
+.inkbar .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
 #view{background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18);border-radius:4px;display:block;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #stage.hlmode #view{cursor:text;outline:3px solid var(--hl);outline-offset:3px}
 #view.enter{animation:enter .22s ease-out}
@@ -137,6 +145,7 @@ select{padding:7px;border:1px solid var(--line);border-radius:8px;background:var
   .top .title{font-size:14px}
   .stat{font-size:12px}
   .timebar{grid-column:1/3}
+  .inkbar{position:fixed;top:36px;left:6px;margin:0;max-width:calc(100% - 220px);justify-content:flex-start}
   #stage{grid-column:1;grid-row:3;padding:4px 18px 4px 6px}
   .controls{grid-column:2;grid-row:3;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;gap:6px;padding:6px;border-top:0;border-left:1px solid var(--line);overflow-y:auto}
   .controls .grp{flex-wrap:wrap;justify-content:center;gap:5px}
@@ -187,7 +196,8 @@ select{padding:7px;border:1px solid var(--line);border-radius:8px;background:var
       <li>Empty page margins are cropped, so the text shows bigger.</li>
       <li>Set the seconds per part. When time runs out, the next part opens.</li>
       <li>Press 🖍 to turn the pen on. It stays on while you read. Tap a word, or drag across words; tap again to remove. The timer stops only while your finger (or mouse) is pressed on a word. If the part was about to change, you get 3 more seconds after you lift your finger. Press 🖍 again to put the pen away.</li>
-      <li>⚙ More → 📄 Download highlighted PDF gives a copy with real highlights. Open it in Revision Cards and your highlighted lines become flashcards.</li>
+      <li>✍ Write: on a tablet, press ✍ Write and write with the stylus (pen, see-through marker, eraser, undo). A finger still turns pages. Your writing is saved with your progress and comes along in the downloaded PDF.</li>
+      <li>⚙ More → 📄 Download highlighted PDF gives a copy with real highlights and your writing. Open it in Revision Cards and your highlighted lines become flashcards.</li>
       <li>Mark hard pages with ★. After a full reading, review only the marked pages.</li>
       <li>Each full reading is saved (Reading 1, 2, 3…) with the time it took.</li>
     </ol>
@@ -197,12 +207,13 @@ select{padding:7px;border:1px solid var(--line);border-radius:8px;background:var
       <kbd>←</kbd><span>Previous part (swipe left)</span>
       <kbd>↑</kbd><span>Mark / unmark this page ★ (swipe up)</span>
       <kbd>H</kbd><span>Pen on / off 🖍</span>
+      <kbd>W</kbd><span>Write mode on / off ✍</span>
       <kbd>+</kbd> <span>5 seconds more per part (<kbd>−</kbd> for less)</span>
       <kbd>N</kbd><span>Night mode</span>
       <kbd>F</kbd><span>Full screen</span>
     </div>
   </section>
-  <p class="note">Highlighting works on text PDFs. Scanned pages can be read and marked ★, but their words can't be highlighted. · Page Pacer v1.5</p>
+  <p class="note">Highlighting works on text PDFs. Scanned pages can be read and marked ★, but their words can't be highlighted. · Page Pacer v1.6</p>
 </main>
 
 <!-- READER -->
@@ -216,6 +227,12 @@ select{padding:7px;border:1px solid var(--line);border-radius:8px;background:var
     <div class="stat num opt">Done in ~<b id="sLeft">–</b></div>
   </div>
   <div class="timebar" id="timebar"><i id="timefill"></i></div>
+    <div class="inkbar hidden" id="inkBar" aria-label="Writing tools">
+      <button id="tPen" title="Pen">✍ Pen</button><button id="tMark" title="See-through highlighter">🖍 Marker</button><button id="tErase" title="Eraser">🧽 Erase</button>
+      <span class="sep"></span><span id="swatches" style="display:flex;gap:6px"></span>
+      <span class="sep"></span><button id="tThick" title="Thin / thick">━ Thin</button>
+      <span class="sep"></span><button id="tUndo" title="Undo">↶</button><button id="tClear" title="Clear writing on this page (can be undone)">🗑</button>
+    </div>
   <div id="stage">
     <canvas id="view"></canvas>
     <div class="dots" id="dots"></div>
@@ -229,6 +246,7 @@ select{padding:7px;border:1px solid var(--line);border-radius:8px;background:var
       <button id="nextBtn" aria-label="Next part">→</button>
       <button id="markBtn">★ Mark</button>
       <button id="hlBtn" aria-pressed="false">🖍 Pen</button>
+      <button id="wBtn" aria-pressed="false">✍ Write</button>
     </div>
     <div class="grp">
       <div class="stepper" aria-label="Seconds per part">
@@ -332,6 +350,7 @@ let holding = false, hintUntil = 0, hintT = null; // holding = finger/mouse pres
 const fmt = ms => { const s = Math.max(0, Math.round(ms/1000)), h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
   return h ? `${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}` : `${m}:${String(x).padStart(2,"0")}`; };
 const fmtMin = ms => { const m = Math.round(ms/60000); return m < 60 ? `${m} min` : `${Math.floor(m/60)} h ${m%60} min`; };
+const inkCount = m => Object.values((m && m.ink) || {}).reduce((a, l) => a + l.length, 0);
 const hlCount = m => Object.values((m && m.hl) || {}).reduce((a, l) => a + l.length, 0);
 function toast(t){ document.querySelectorAll(".toast").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 
@@ -349,7 +368,7 @@ function renderHome(){
     const hc = hlCount(m);
     div.innerHTML = `<div class="info"><div class="name"></div>
       <div class="meta num">Reading ${rd+1} · at page ${m.page||1} · ${seenN} of ${m.pages||"?"} pages read${lastR}
-      ${(m.marked||[]).length ? ` <span class="chip">★ ${m.marked.length} marked</span>` : ""}${hc ? ` <span class="chip hl">🖍 ${hc} highlighted</span>` : ""}</div>
+      ${(m.marked||[]).length ? ` <span class="chip">★ ${m.marked.length} marked</span>` : ""}${hc ? ` <span class="chip hl">🖍 ${hc} highlighted</span>` : ""}${inkCount(m) ? ` <span class="chip">✍ ${Object.keys(m.ink).length} pages written</span>` : ""}</div>
       <div class="bar"><i style="width:${pct}%"></i></div></div>`;
     div.querySelector(".name").textContent = m.name;
     const c = document.createElement("button"); c.className = "primary"; c.textContent = "Continue";
@@ -457,14 +476,14 @@ async function start(k, blob, wantMode){
   key = k;
   M = META[k] || (META[k] = {name: blob.name || k.split("|")[0], page:1, part:0, marked:[], readings:[], curMs:0});
   M.pages = doc.numPages; M.last = Date.now(); if (!M.name) M.name = k.split("|")[0];
-  M.marked = M.marked || []; M.readings = M.readings || []; M.hl = M.hl || {};
+  M.marked = M.marked || []; M.readings = M.readings || []; M.hl = M.hl || {}; M.ink = M.ink || {};
   if (M.page > M.pages) M.page = 1;
   saveMeta();
   cache.clear(); textCache.clear(); fontTables.clear();
   $("home").classList.add("hidden"); $("reader").classList.remove("hidden");
   $("rTitle").textContent = M.name;
   setMode(wantMode === "review" && M.marked.length ? "review" : "read", true);
-  paused = true; remain = S.secs * 1000; setHl(false);
+  paused = true; remain = S.secs * 1000; setHl(false); setW(false); undoSt.length = 0;
   syncControls(); show(true);
 }
 function setMode(m, keepPos){
@@ -474,7 +493,7 @@ function setMode(m, keepPos){
   else { seq = Array.from({length: M.pages}, (_, i) => i + 1); idx = keepPos ? (M.page - 1) : 0; part = keepPos ? Math.min(M.part||0, S.parts-1) : 0; }
 }
 function goHome(){
-  paused = true; setHl(false); savePos(true);
+  paused = true; setHl(false); setW(false); savePos(true);
   $("reader").classList.add("hidden"); $("home").classList.remove("hidden");
   if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
   doc = null; cur = null; renderHome();
@@ -620,7 +639,7 @@ async function getPage(n){
         return {x, y: t[5] - fh * 0.88 - oy, w: Math.max(2, xr - x), h: fh * 1.12, str: w.str};
       });
     }catch(e){ words = []; }
-    return {canvas: src, rowInk, cutsFor: {}, words};
+    return {canvas: src, rowInk, cutsFor: {}, words, ox, oy, fullW: c.width};
   })();
   cache.set(n, p);
   if (cache.size > 4){ const first = cache.keys().next().value; if (first !== n) cache.delete(first); }
@@ -678,22 +697,25 @@ function paint(preview){
   ctx.drawImage(src, 0, sy, src.width, ey - sy, 0, 0, v.width, v.height);
   const kx = v.width / src.width, ky = v.height / (ey - sy);
   const set = new Set((M.hl && M.hl[n]) || []);
-  if (preview){ for (const i of preview.idx) preview.add ? set.add(i) : set.delete(i); }
-  if (!set.size) return;
-  ctx.globalCompositeOperation = "multiply";
-  ctx.fillStyle = "rgba(255,214,0,.55)";
-  for (const i of set){
-    const wd = pg.words[i]; if (!wd) continue;
-    if (wd.y + wd.h < sy || wd.y > ey) continue;
-    ctx.fillRect(wd.x * kx - 1, (wd.y - sy) * ky, wd.w * kx + 2, wd.h * ky);
+  if (preview && preview.idx){ for (const i of preview.idx) preview.add ? set.add(i) : set.delete(i); }
+  if (set.size){
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = "rgba(255,214,0,.55)";
+    for (const i of set){
+      const wd = pg.words[i]; if (!wd) continue;
+      if (wd.y + wd.h < sy || wd.y > ey) continue;
+      ctx.fillRect(wd.x * kx - 1, (wd.y - sy) * ky, wd.w * kx + 2, wd.h * ky);
+    }
+    ctx.globalCompositeOperation = "source-over";
   }
-  ctx.globalCompositeOperation = "source-over";
+  for (const st of ((M.ink && M.ink[n]) || [])) drawStroke(ctx, st, pg, kx, ky, sy);   // handwriting
 }
 
 /* ---------- pen: stays on while you read; tap a word, or drag across words ----------
    The part timer keeps running with the pen on. It stops only while a finger / mouse is
    pressed on a word. When you lift it, if the part was about to change, you get GRACE_MS. */
 function setHl(on){
+  if (on && wMode) setW(false);
   hlMode = on;
   if (!on){ holding = false; drag = null; }
   $("stage").classList.toggle("hlmode", on);
@@ -765,6 +787,141 @@ window.addEventListener("pointerup", () => { if (holding && !drag) setHolding(fa
 view.addEventListener("contextmenu", e => { if (hlMode) e.preventDefault(); });
 $("hlBtn").onclick = () => setHl(!hlMode);
 
+
+/* ---------- write mode (v1.6): stylus / mouse draws; a finger never writes ----------
+   Ink is stored per page in page-fraction units (x, y both as ten-thousandths of the page width),
+   so it survives cropping, zoom and other devices, and goes into the downloaded PDF. */
+const INK = {pen: ["#1b1b1f", "#1f4fd1", "#d62828", "#1f9d55"], mark: ["#ffd600", "#46e08a", "#ff7ac8", "#5bb8ff"]};
+S.ink = Object.assign({tool: "pen", ci: 0, mi: 0, thick: false}, S.ink || {});
+let wMode = false, live = null, baseCv = null, lastPen = 0, raf = 0;
+const undoSt = [];
+const inkW = () => S.ink.tool === "mark" ? 230 : S.ink.thick ? 48 : 17;
+function drawStroke(ctx, st, pg, kx, ky, sy){
+  const p = st.p; if (!p || !p.length) return;
+  const X = i => (p[i] / 10000 * pg.fullW - pg.ox) * kx, Y = i => (p[i+1] / 10000 * pg.fullW - pg.oy - sy) * ky;
+  ctx.save();
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.lineWidth = Math.max(1, st.w / 10000 * pg.fullW * kx);
+  if (st.m){ ctx.globalCompositeOperation = "multiply"; ctx.lineCap = "butt"; ctx.strokeStyle = st.c; ctx.globalAlpha = .5; }
+  else ctx.strokeStyle = st.c;
+  ctx.beginPath(); ctx.moveTo(X(0), Y(0));
+  if (p.length <= 2) ctx.lineTo(X(0) + .01, Y(0));
+  else {
+    for (let i = 2; i < p.length - 2; i += 2) ctx.quadraticCurveTo(X(i), Y(i), (X(i) + X(i+2)) / 2, (Y(i) + Y(i+2)) / 2);
+    ctx.lineTo(X(p.length - 2), Y(p.length - 2));
+  }
+  ctx.stroke(); ctx.restore();
+}
+function toPage(e){
+  const r = view.getBoundingClientRect(), pg = cur.pg, src = pg.canvas;
+  const sx = (e.clientX - r.left) / r.width * src.width, sy = cur.sy + (e.clientY - r.top) / r.height * (cur.ey - cur.sy);
+  return [Math.round((sx + pg.ox) / pg.fullW * 10000), Math.round((sy + pg.oy) / pg.fullW * 10000)];
+}
+function setW(on){
+  if (on && hlMode) setHl(false);
+  const changed = wMode !== on;
+  wMode = on;
+  if (!on){ holding = false; live = null; }
+  $("stage").classList.toggle("wmode", on);
+  $("inkBar").classList.toggle("hidden", !on);
+  $("wBtn").classList.toggle("on", on); $("wBtn").setAttribute("aria-pressed", String(on));
+  $("wBtn").textContent = on ? "✍ Write on" : "✍ Write";
+  if (on){ drawBar(); flashHint(); }
+  syncControls();
+  if (changed && doc && cur) show(true);   // the page re-fits: the tool bar takes a little room above it
+}
+function drawBar(){
+  const t = S.ink.tool;
+  $("tPen").classList.toggle("on", t === "pen"); $("tMark").classList.toggle("on", t === "mark"); $("tErase").classList.toggle("on", t === "erase");
+  $("tThick").textContent = S.ink.thick ? "━ Thick" : "─ Thin"; $("tThick").classList.toggle("hidden", t !== "pen");
+  const sw = $("swatches"); sw.innerHTML = ""; sw.classList.toggle("hidden", t === "erase");
+  if (t !== "erase"){
+    const list = INK[t], cur_i = t === "pen" ? S.ink.ci : S.ink.mi;
+    list.forEach((c, i) => { const b = document.createElement("button"); b.className = "sw" + (i === cur_i ? " on" : ""); b.style.background = c; b.setAttribute("aria-label", "colour " + (i+1));
+      b.onclick = () => { if (t === "pen") S.ink.ci = i; else S.ink.mi = i; saveS(); drawBar(); }; sw.appendChild(b); });
+  }
+  $("tUndo").disabled = !undoSt.length;
+}
+function inkList(n){ M.ink = M.ink || {}; return M.ink[n] || (M.ink[n] = []); }
+function segDist(px, py, ax, ay, bx, by){
+  const dx = bx - ax, dy = by - ay, l = dx*dx + dy*dy;
+  let t = l ? ((px - ax) * dx + (py - ay) * dy) / l : 0; t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + t*dx), py - (ay + t*dy));
+}
+function eraseAt(u, v){
+  const n = cur.n, list = (M.ink && M.ink[n]) || []; let hit = false;
+  for (let i = list.length - 1; i >= 0; i--){
+    const st = list[i], p = st.p, R = 150 + st.w / 2;
+    let h = false;
+    if (p.length <= 2) h = Math.hypot(u - p[0], v - p[1]) < R;
+    else for (let k = 0; k + 3 < p.length && !h; k += 2) h = segDist(u, v, p[k], p[k+1], p[k+2], p[k+3]) < R;
+    if (h){ list.splice(i, 1); undoSt.push({a: "del", n, st, i}); hit = true; }
+  }
+  if (hit){ if (!list.length) delete M.ink[n]; M.last = Date.now(); saveMeta(); paint(); drawBar(); syncControls(); }
+}
+function frame(){
+  raf = 0; if (!live || !baseCv || live.cur !== cur) return;
+  const v = view, ctx = v.getContext("2d"), pg = cur.pg;
+  ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+  ctx.drawImage(baseCv, 0, 0);
+  drawStroke(ctx, live.st, pg, v.width / pg.canvas.width, v.height / (cur.ey - cur.sy), cur.sy);
+}
+view.addEventListener("pointerdown", e => {
+  if (!wMode || !cur || e.pointerType === "touch") return;
+  e.preventDefault(); lastPen = Date.now();
+  const [u, v] = toPage(e), erasing = S.ink.tool === "erase" || (e.buttons & 32);
+  try{ view.setPointerCapture(e.pointerId); }catch(err){}
+  setHolding(true);
+  if (erasing){ live = {erase: true, cur}; eraseAt(u, v); return; }
+  const mk = S.ink.tool === "mark";
+  paint(); baseCv = document.createElement("canvas"); baseCv.width = view.width; baseCv.height = view.height; baseCv.getContext("2d").drawImage(view, 0, 0);
+  live = {cur, n: cur.n, st: {c: mk ? INK.mark[S.ink.mi] : INK.pen[S.ink.ci], w: inkW(), m: mk ? 1 : 0, p: [u, v]}};
+  if (!raf) raf = requestAnimationFrame(frame);
+});
+view.addEventListener("pointermove", e => {
+  if (!wMode || !live || e.pointerType === "touch" || live.cur !== cur) return;
+  e.preventDefault(); lastPen = Date.now();
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of (evs.length ? evs : [e])){
+    const [u, v] = toPage(ev);
+    if (live.erase){ eraseAt(u, v); continue; }
+    const p = live.st.p, lx = p[p.length - 2], ly = p[p.length - 1];
+    if (Math.hypot(u - lx, v - ly) >= 6) p.push(u, v);
+  }
+  if (!live.erase && !raf) raf = requestAnimationFrame(frame);
+});
+function endInk(){
+  if (live && !live.erase && live.cur === cur){
+    const st = live.st; M.ink = M.ink || {};
+    inkList(live.n).push(st); undoSt.push({a: "add", n: live.n, st});
+    if (undoSt.length > 80) undoSt.shift();
+    M.last = Date.now(); saveMeta();
+  }
+  live = null; baseCv = null; lastPen = Date.now(); setHolding(false); paint(); drawBar(); syncControls();
+}
+view.addEventListener("pointerup", e => { if (wMode && live){ e.preventDefault(); endInk(); } });
+view.addEventListener("pointercancel", () => { if (wMode && live){ live = null; setHolding(false); paint(); } });
+view.addEventListener("contextmenu", e => { if (wMode) e.preventDefault(); });
+function undoInk(){
+  const a = undoSt.pop(); if (!a) return;
+  const list = (M.ink && M.ink[a.n]) || [];
+  if (a.a === "add"){ const i = list.indexOf(a.st); if (i >= 0) list.splice(i, 1); if (!list.length && M.ink) delete M.ink[a.n]; }
+  else if (a.a === "del"){ const l = inkList(a.n); l.splice(Math.min(a.i, l.length), 0, a.st); }
+  else if (a.a === "clr"){ M.ink[a.n] = a.list; }
+  M.last = Date.now(); saveMeta(); if (cur && cur.n === a.n) paint(); drawBar();
+}
+$("tUndo").onclick = undoInk;
+$("tClear").onclick = () => {
+  if (!cur) return; const list = (M.ink && M.ink[cur.n]) || [];
+  if (!list.length){ toast("Nothing written on this page"); return; }
+  undoSt.push({a: "clr", n: cur.n, list: list.slice()}); delete M.ink[cur.n]; M.last = Date.now(); saveMeta(); paint(); drawBar(); toast("Cleared — ↶ brings it back");
+};
+$("tPen").onclick = () => { S.ink.tool = "pen"; saveS(); drawBar(); };
+$("tMark").onclick = () => { S.ink.tool = "mark"; saveS(); drawBar(); };
+$("tErase").onclick = () => { S.ink.tool = "erase"; saveS(); drawBar(); };
+$("tThick").onclick = () => { S.ink.thick = !S.ink.thick; saveS(); drawBar(); };
+$("wBtn").onclick = () => setW(!wMode);
+
 /* highlights list: each run of highlighted words with its sentence, page by page */
 async function highlightsText(){
   const pages = Object.keys(M.hl || {}).map(Number).sort((a, b) => a - b), out = [];
@@ -806,7 +963,7 @@ function loadPdfLib(){
   return pdfLibP;
 }
 async function exportHighlightedPdf(){
-  if (!hlCount(M)){ toast("No highlights yet — press 🖍 and tap words first"); return; }
+  if (!hlCount(M) && !inkCount(M)){ toast("Nothing to save yet — highlight words with 🖍 or write with ✍ first"); return; }
   const rec = await getFile(key);
   if (!rec || !rec.blob){ toast("Open the PDF again, then try once more"); return; }
   toast("Making the highlighted PDF…");
@@ -842,6 +999,18 @@ async function exportHighlightedPdf(){
           pdfPage.node.addAnnot(out.context.register(annot));
         }
         i = j + 1;
+      }
+    }
+    for (const ns of Object.keys(M.ink || {})){          // handwriting → real lines on the page
+      const n = +ns, strokes = M.ink[n] || [], pdfPage = pages[n - 1]; if (!pdfPage || !strokes.length) continue;
+      const pg = await doc.getPage(n), vp1 = pg.getViewport({scale: 1}), W = vp1.width;
+      for (const st of strokes){
+        const pts = []; for (let q = 0; q + 1 < st.p.length; q += 2) pts.push(vp1.convertToPdfPoint(st.p[q] / 10000 * W, st.p[q+1] / 10000 * W));
+        if (!pts.length) continue;
+        if (pts.length === 1) pts.push([pts[0][0] + 0.01, pts[0][1]]);
+        const d = pts.map((q, k) => (k ? "L" : "M") + q[0].toFixed(2) + " " + (-q[1]).toFixed(2)).join(" ");
+        const hx = st.c.replace("#", ""), rgb = L.rgb(parseInt(hx.slice(0,2),16)/255, parseInt(hx.slice(2,4),16)/255, parseInt(hx.slice(4,6),16)/255);
+        pdfPage.drawSvgPath(d, {x: 0, y: 0, borderColor: rgb, borderWidth: Math.max(0.3, st.w / 10000 * W), borderOpacity: st.m ? 0.45 : 1, borderLineCap: L.LineCapStyle.Round});
       }
     }
     const bytes = await out.save();
@@ -901,7 +1070,7 @@ function toggleMark(){
   savePos(true); updateStats();
 }
 // Play / Pause no longer touches the pen: it stays on until you press 🖍 again
-function setPaused(p){ paused = p; if (hlMode && !p) flashHint(); syncControls(); }
+function setPaused(p){ paused = p; if ((hlMode || wMode) && !p) flashHint(); syncControls(); }
 
 function finish(){
   setPaused(true);
@@ -966,11 +1135,13 @@ function updateStats(){
 function syncControls(){
   $("playBtn").textContent = paused ? "▶ Play" : "❚❚ Pause";
   // the hint shows when paused; with the pen on and playing, only for a moment (and while a word is pressed)
-  const showHint = paused || (hlMode && (holding || Date.now() < hintUntil));
+  const penOn = hlMode || wMode;
+  const showHint = paused || (penOn && (holding || Date.now() < hintUntil));
   $("pauseHint").classList.toggle("hidden", !showHint);
-  $("pauseHint").classList.toggle("hl", hlMode);
-  $("pauseHint").classList.toggle("hold", hlMode && holding && !paused && !S.manual);
-  $("pauseTxt").textContent = !hlMode ? "Paused · press Space or tap the page to start"
+  $("pauseHint").classList.toggle("hl", penOn);
+  $("pauseHint").classList.toggle("hold", penOn && holding && !paused && !S.manual);
+  $("pauseTxt").textContent = !penOn ? "Paused · press Space or tap the page to start"
+    : wMode ? (holding && !paused && !S.manual ? "⏸ Timer stopped while you write" : paused ? "✍ Write on · ▶ Play to read on" : "✍ Write on · use the stylus (finger still turns pages)")
     : holding && !paused && !S.manual ? "⏸ Timer stopped while you highlight"
     : paused ? "🖍 Pen on · ▶ Play to read on"
     : S.manual ? "🖍 Pen on · tap or drag across words"
@@ -1005,7 +1176,7 @@ $("moreBtn").onclick = () => {
   $("breakSel").value = String(S.breakMin); $("gotoIn").max = M.pages; $("gotoIn").value = seq[idx] || 1;
   $("reviewBtn").disabled = !M.marked.length;
   $("reviewBtn").textContent = `Review marked pages (${M.marked.length})`;
-  $("hlListBtn").textContent = `🖍 My highlights (${hlCount(M)})`; $("hlPdfBtn").disabled = !hlCount(M);
+  $("hlListBtn").textContent = `🖍 My highlights (${hlCount(M)})`; $("hlPdfBtn").disabled = !hlCount(M) && !inkCount(M);
   $("readAllBtn").classList.toggle("hidden", mode === "read");
   const h = M.readings.map((r, i) => `Reading ${i+1}: ${fmt(r.ms)}${r.read && r.read < r.pages ? ` (partial, ${r.read}/${r.pages} pages)` : ""} · ${new Date(r.date).toLocaleDateString()}`);
   $("histBox").innerHTML = h.length ? "<b>Past readings</b>" + h.map(x => `<span class="num">${x}</span>`).join("") : "No full reading finished yet.";
@@ -1052,6 +1223,7 @@ document.addEventListener("keydown", e => {
   else if (k === "ArrowLeft"){ e.preventDefault(); back(); }
   else if (k === "ArrowUp"){ e.preventDefault(); toggleMark(); }
   else if (k === "h" || k === "H"){ setHl(!hlMode); }
+  else if (k === "w" || k === "W"){ setW(!wMode); }
   else if (k === "+" || k === "="){ changeSecs(5); }
   else if (k === "-" || k === "_"){ changeSecs(-5); }
   else if (k === "n" || k === "N"){ S.night = !S.night; saveS(); syncControls(); }
@@ -1062,13 +1234,14 @@ const stage = $("stage");
 stage.addEventListener("touchstart", e => { const t = e.changedTouches[0]; tx = t.clientX; ty = t.clientY; tt = Date.now(); }, {passive:true});
 stage.addEventListener("touchend", e => {
   lastTouch = Date.now();
+  if (Date.now() - lastPen < 800) return;   // the stylus just wrote: not a swipe / tap
   if (hlMode) return;                 // with the pen on a touch highlights; swipes are off (use ← →)
   const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)){ dx > 0 ? next() : back(); }
   else if (dy < -60 && Math.abs(dy) > Math.abs(dx)){ toggleMark(); }
   else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && Date.now() - tt < 400){ setPaused(!paused); }
 }, {passive:true});
-stage.addEventListener("click", () => { if (hlMode) return; if (Date.now() - lastTouch > 700) setPaused(!paused); });
+stage.addEventListener("click", () => { if (hlMode || Date.now() - lastPen < 800) return; if (Date.now() - lastTouch > 700) setPaused(!paused); });
 
 let rt = null;
 window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (doc && !drag){ cache.clear(); show(true); } }, 250); });
