@@ -156,8 +156,10 @@ select{padding:7px;border:1px solid var(--line);border-radius:8px;background:var
   .pausehint{bottom:8px}.pausehint span{font-size:13px;padding:4px 12px}
 }
 
-/* credit band at the very bottom of the home page */
-.credit{margin:28px 0 8px;padding:12px 16px;text-align:center;font-weight:700;font-size:15px;letter-spacing:.3px;color:var(--accent-ink);background:var(--accent);border-radius:12px}
+/* credit band right under the title text on the home page */
+.credit{margin:14px 0 4px;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;font-weight:700;font-size:15px;letter-spacing:.3px;color:var(--accent-ink);background:var(--accent);border-radius:12px}
+.credit a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.credit a:focus-visible{outline:3px solid var(--accent-ink);outline-offset:2px;border-radius:4px}
 </style>
 </head>
 <body>
@@ -167,6 +169,7 @@ select{padding:7px;border:1px solid var(--line);border-radius:8px;background:var
   <header>
     <h1>Page Pacer</h1>
     <p class="sub">Read a PDF one half-page at a time, on a timer. It moves to the next part by itself, so you keep a steady speed through every reading. Turn the 🖍 pen on and highlight words while the timer keeps running.</p>
+    <p class="credit"><span>Ashutosh Narayan Production</span><a href="https://padhakugang.com" target="_blank" rel="noopener">padhakugang.com</a></p>
   </header>
 
   <div class="drop" id="drop">
@@ -217,7 +220,6 @@ select{padding:7px;border:1px solid var(--line);border-radius:8px;background:var
     </div>
   </section>
   <p class="note">Highlighting works on text PDFs. Scanned pages can be read and marked ★, but their words can't be highlighted. · Page Pacer v1.6</p>
-  <p class="credit">Ashutosh Narayan Production</p>
 </main>
 
 <!-- READER -->
