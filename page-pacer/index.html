@@ -213,7 +213,7 @@ select{padding:7px;border:1px solid var(--line);border-radius:8px;background:var
     </ol>
     <div class="keys">
       <kbd>Space</kbd><span>Pause / play (or tap the page when the pen is off)</span>
-      <kbd>→</kbd><span>Next part (swipe right on a phone, pen off)</span>
+      <kbd>→</kbd><span>Next part (swipe right on a phone, pen and write off)</span>
       <kbd>←</kbd><span>Previous part (swipe left)</span>
       <kbd>↑</kbd><span>Mark / unmark this page ★ (swipe up)</span>
       <kbd>H</kbd><span>Pen on / off 🖍</span>
@@ -1245,7 +1245,7 @@ stage.addEventListener("touchstart", e => { const t = e.changedTouches[0]; tx = 
 stage.addEventListener("touchend", e => {
   lastTouch = Date.now();
   if (Date.now() - lastPen < 800) return;   // the stylus just wrote: not a swipe / tap
-  if (hlMode) return;                 // with the pen on a touch highlights; swipes are off (use ← →)
+  if (hlMode || wMode) return;        // pen / write mode: a touch highlights or does nothing; swipes and taps are off (use the ← → buttons or keys)
   const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)){ dx > 0 ? next() : back(); }
   else if (dy < -60 && Math.abs(dy) > Math.abs(dx)){ toggleMark(); }
