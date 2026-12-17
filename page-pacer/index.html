@@ -836,7 +836,8 @@ function setW(on){
   $("inkBar").classList.toggle("hidden", !on);
   $("wBtn").classList.toggle("on", on); $("wBtn").setAttribute("aria-pressed", String(on));
   $("wBtn").textContent = on ? "✍ Write on" : "✍ Write";
-  if (on){ drawBar(); flashHint(); }
+  if (on){ if (changed && S.ink.tool !== "pen"){ S.ink.tool = "pen"; saveS(); }   // always start on the Pen: someone who taps Write expects to write, not to highlight (colour and thickness stay remembered)
+    drawBar(); flashHint(); }
   syncControls();
   if (changed && doc && cur) show(true);   // the page re-fits: the tool bar takes a little room above it
 }
